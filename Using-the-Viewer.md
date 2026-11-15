@@ -19,10 +19,12 @@ long the read and the compute took.
 When zoomed out, each pixel shows the **maximum** of the data it covers (max-hold), so short
 bursts don't vanish between pixels.
 
-> Beta limitation: zooming in magnifies the overview rather than fetching more detail, so a
-> deep zoom looks blocky. Full-resolution tiles are on the roadmap. The **Time** panel already
-> shows every sample once zoomed in far enough.
-
+Zoom in on time and, once the overview gets coarse, the viewer fetches a **tile**: the same
+kind of picture for just the visible time range (plus a margin, so small pans don't refetch).
+Zoomed in far enough it has one row per FFT, every sample of the range used, and the status
+bar says *full-resolution tile*. The overview stays visible around and under it while it
+loads, so the view never goes blank. For finer time detail than one FFT per row, pick a
+smaller FFT.
 ### Mouse and keyboard
 
 | Action | Mouse | Keyboard |
@@ -108,7 +110,9 @@ SigMF annotations appear:
 ## Sharing a view
 
 Everything that defines the view is in the URL: the recording, FFT size, window, colormap,
-levels and the zoom region. Copy the address bar to share exactly what you see.
+levels and the zoom region. Copy the address bar to share exactly what you see. The URL
+catches up a quarter of a second after the view stops moving; going to a URL with a different
+`v` (a link, or the browser's Back) moves the plot to it.
 
 | Parameter | |
 |---|---|

@@ -33,7 +33,7 @@ listing. Each has a structural fix here:
 | `crates/storage` | Sources (S3 or local) behind one `object_store` API: list, head, get, range reads. No write methods exist. A per-source semaphore caps concurrency |
 | `crates/index` | The SQLite schema, FTS5 search and the incremental scanner, which groups objects into recordings, parses SigMF and assigns a status |
 | `crates/dsp` | Decodes every SigMF datatype to complex f32; windows; FFT to dBFS; quantisation; PSD (mean and max hold); min/max envelopes |
-| `crates/server` | The axum API, background scans and the embedded UI (rust-embed). `samples.rs` is the sample-window reader every sample endpoint goes through: window checks, read plans under the 2M-sample detail cap, range reads, cancellable compute and timing |
+| `crates/server` | The axum API, background scans and the embedded UI (rust-embed). `samples.rs` is the sample-window reader every sample endpoint goes through: window checks, read plans under the 2M-sample detail cap, range reads, cancellable compute and timing. `wire.rs` encodes every binary response (decoded by `web/src/wire.ts`) |
 | `web/` | React 19, TanStack Router, Query, Table and Virtual; a WebGL2 spectrogram outside React's render loop; uPlot for the detail plots |
 
 ## Key decisions
@@ -70,5 +70,7 @@ Full design: [`docs/DESIGN.md`](https://github.com/marotoby/trfiq/blob/main/docs
    browser abandons the request (you changed the FFT size), the flag is set and work stops.
 4. The rows go back as `u16` with their layout in headers. The browser uploads them as one
    `R16UI` texture.
-5. Pan, zoom, colormap and levels are now pure GPU work. The detail plots then ask for
+5. Pan, zoom, colormap and levels are now pure GPU work. Zoomed in on time, the browser asks
+   for a `/tile` of the visible range (with margins) and the shader draws it over the overview
+   wherever it covers a pixel. The detail plots then ask for
    `/psd` and `/time` over the visible window.

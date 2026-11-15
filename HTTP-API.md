@@ -5,6 +5,8 @@ the same port as the UI.
 
 - Errors are JSON, `{"error": "message"}`, with status `400` (bad parameters), `404` (no such
   recording or source), `422` (the recording can't be read: broken, no datatype or empty) or `500`.
+- Binary layouts are defined in one module per side, `crates/server/src/wire.rs` and
+  `web/src/wire.ts`; read those for the exact details.
 - Binary responses are little-endian. They describe their layout in `x-trfiq-*` headers and
   report a `Server-Timing` header, `read;dur=…, compute;dur=…` in milliseconds.
 
@@ -49,7 +51,9 @@ curl 'http://localhost:8080/api/recordings?q=lora&status=ok&fmin=433e6&fmax=435e
 
 Each item has `id, source, stem, name, data_key, meta_key, size, last_modified, status, error,
 datatype, sample_rate, center_freq, datetime, description, author, hw, labels,
-annotation_count, num_samples`.
+annotation_count, num_samples, viewable, not_viewable_reason`. `viewable` says whether the
+sample endpoints below can read the recording; when it is `false` they answer `422` with
+`not_viewable_reason`.
 
 ### `GET /api/recordings/{id}`
 
@@ -82,7 +86,8 @@ Body: `rows × fft` `u16`, row-major, fftshifted (DC in the middle), in quantise
 |---|---|
 | `x-trfiq-fft`, `x-trfiq-rows` | Layout (never more rows than whole FFTs in the file, so short files get fewer) |
 | `x-trfiq-db-min`, `x-trfiq-db-step` | Quantisation (−200, 0.005) |
-| `x-trfiq-mode` | `strided` |
+| `x-trfiq-mode` | `strided`, or `full` when the file holds no more FFTs than `rows` and every sample is used |
+| `x-trfiq-start`, `x-trfiq-count` | The sample window the rows cover (the whole file here) |
 
 Decode it in Python:
 
@@ -91,6 +96,20 @@ import numpy as np, requests
 r = requests.get(f"{base}/api/recordings/{rid}/overview", params={"fft": 1024, "rows": 512})
 db = -200 + np.frombuffer(r.content, "<u2").reshape(int(r.headers["x-trfiq-rows"]), -1) * 0.005
 ```
+
+### `GET /api/recordings/{id}/tile`
+
+The overview's layout for part of the recording: `rows` FFTs centred in equal slots of the
+window `[start, start + count)`. The viewer draws it over the overview when zoomed in. Once
+the window holds no more FFTs than `rows`, they are back to back and every sample is used
+(`x-trfiq-mode: full`).
+
+| Parameter | Default | |
+|---|---|---|
+| `start`, `count` | whole file | Sample window |
+| `fft`, `rows`, `window` | 1024, 1024, `hann` | As for `overview` |
+
+Same body and headers as `overview`.
 
 ### `GET /api/recordings/{id}/psd`
 
