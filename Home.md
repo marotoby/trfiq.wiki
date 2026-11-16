@@ -37,6 +37,6 @@ raw samples and stays responsive even on 100 GB files.
 
 ## Current version
 
-`0.3.0`: see [`CHANGELOG.md`](https://github.com/marotoby/trfiq/blob/main/CHANGELOG.md). The
+`0.3.1`: see [`CHANGELOG.md`](https://github.com/marotoby/trfiq/blob/main/CHANGELOG.md). The
 [roadmap](https://github.com/marotoby/trfiq/blob/main/README.md#roadmap) lists what is still missing, notably the max-hold
 pyramid and metadata entry for raw files.
